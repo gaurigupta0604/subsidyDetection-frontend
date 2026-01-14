@@ -1,6 +1,6 @@
 import "./Dashboard.css";
 
-function MyClaims() {
+function MyClaims({ claims }) {
   return (
     <div className="claims-page">
       <h3>My Claims</h3>
@@ -11,36 +11,28 @@ function MyClaims() {
             <tr>
               <th>Claim ID</th>
               <th>Date</th>
+              <th>Amount</th>
               <th>Status</th>
             </tr>
           </thead>
 
           <tbody>
-            <tr>
-              <td>123456</td>
-              <td>20 Jun 2024</td>
-              <td>
-                <span className="badge approved">Approved</span>
-              </td>
-            </tr>
-
-            <tr>
-              <td>789012</td>
-              <td>15 Jun 2024</td>
-              <td>
-                <span className="badge pending">Pending</span>
-              </td>
-            </tr>
-
-            <tr>
-              <td>345678</td>
-              <td>10 Jun 2024</td>
-              <td>
-                <span className="badge rejected">Rejected</span>
-              </td>
-            </tr>
+            {claims.map(c => (
+              <tr key={c.id}>
+                <td>{c.id}</td>
+                <td>{c.created_at}</td>
+                <td>₹{c.amount}</td>
+                <td>
+                  <span className={`badge ${c.status.toLowerCase()}`}>
+                    {c.status}
+                  </span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
+
+        {claims.length === 0 && <p>No claims found</p>}
       </div>
     </div>
   );

@@ -1,9 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
 import "./Dashboard.css";
 import MyClaims from "./MyClaims";
 
 function Dashboard({ onLogout }) {
   const [view, setView] = useState("dashboard");
+  const [claims, setClaims] = useState([]);
+  const token = localStorage.getItem("token");
+
+  useEffect(() => {
+    fetchClaims();
+  }, []);
+
+  const fetchClaims = async () => {
+    try {
+      const res = await axios.get("http://localhost:8000/api/user/claims/", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      setClaims(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const total = claims.length;
+  const approved = claims.filter(c => c.status === "Approved").length;
+  const pending = claims.filter(c => c.status === "Pending").length;
+  const rejected = claims.filter(c => c.status === "Rejected").length;
 
   return (
     <div className="dashboard-page">
@@ -41,26 +66,23 @@ function Dashboard({ onLogout }) {
           <div className="left-section">
             <h3>Dashboard</h3>
 
-            {/* SUMMARY CARDS */}
+            {/* SUMMARY */}
             <div className="summary-cards">
               <div className="card">
                 <p>Total Claims</p>
-                <h2>6</h2>
+                <h2>{total}</h2>
               </div>
-
               <div className="card">
                 <p>Approved</p>
-                <h2 className="green">3</h2>
+                <h2 className="green">{approved}</h2>
               </div>
-
               <div className="card">
                 <p>Pending</p>
-                <h2 className="yellow">2</h2>
+                <h2 className="yellow">{pending}</h2>
               </div>
-
               <div className="card">
                 <p>Rejected</p>
-                <h2 className="red">1</h2>
+                <h2 className="red">{rejected}</h2>
               </div>
             </div>
 
@@ -76,57 +98,85 @@ function Dashboard({ onLogout }) {
                     <th>Status</th>
                   </tr>
                 </thead>
-
                 <tbody>
-                  <tr>
-                    <td>123456</td>
-                    <td>20 Jun 2024</td>
-                    <td>
-                      <span className="badge approved">Approved</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>789012</td>
-                    <td>15 Jun 2024</td>
-                    <td>
-                      <span className="badge pending">Pending</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>345678</td>
-                    <td>10 Jun 2024</td>
-                    <td>
-                      <span className="badge rejected">Rejected</span>
-                    </td>
-                  </tr>
+                  {claims.slice(0, 3).map(c => (
+                    <tr key={c.id}>
+                      <td>{c.id}</td>
+                      <td>{c.created_at}</td>
+                      <td>
+                        <span className={`badge ${c.status.toLowerCase()}`}>
+                          {c.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
+
+              {claims.length === 0 && <p>No claims found</p>}
             </div>
           </div>
 
           {/* RIGHT */}
           <div className="right-section">
-            <div className="form-card">
-              <h4>Submit Subsidy Claim</h4>
-
-              <input placeholder="Aadhaar Number" />
-              <input placeholder="Full Name" />
-              <input placeholder="Address" />
-              <input placeholder="Claim Amount" />
-
-              <button>Submit Claim</button>
-            </div>
+            <ClaimForm onSuccess={fetchClaims} />
           </div>
         </div>
       )}
 
       {/* MY CLAIMS VIEW */}
-      {view === "claims" && <MyClaims />}
-
+      {view === "claims" && <MyClaims claims={claims} />}
     </div>
   );
 }
 
 export default Dashboard;
+
+/* ---------------- CLAIM FORM ---------------- */
+
+function ClaimForm({ onSuccess }) {
+  const [form, setForm] = useState({
+    aadhaar: "",
+    name: "",
+    address: "",
+    amount: "",
+  });
+
+  const token = localStorage.getItem("token");
+
+  const submitClaim = async () => {
+    try {
+      await axios.post(
+        "http://localhost:8000/api/user/claims/",
+        form,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      onSuccess();
+      setForm({ aadhaar: "", name: "", address: "", amount: "" });
+    } catch (err) {
+      alert("Failed to submit claim");
+    }
+  };
+
+  return (
+    <div className="form-card">
+      <h4>Submit Subsidy Claim</h4>
+
+      <input placeholder="Aadhaar Number" value={form.aadhaar}
+        onChange={e => setForm({ ...form, aadhaar: e.target.value })} />
+
+      <input placeholder="Full Name" value={form.name}
+        onChange={e => setForm({ ...form, name: e.target.value })} />
+
+      <input placeholder="Address" value={form.address}
+        onChange={e => setForm({ ...form, address: e.target.value })} />
+
+      <input placeholder="Claim Amount" value={form.amount}
+        onChange={e => setForm({ ...form, amount: e.target.value })} />
+
+      <button onClick={submitClaim}>Submit Claim</button>
+    </div>
+  );
+}
